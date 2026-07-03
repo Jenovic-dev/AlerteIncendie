@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Rapports - FireWatch{% endblock %}
+{% block page_title %}Rapports{% endblock %}
+
+{% block content %}
+<div class="page-subtitle">Historique et génération de rapports</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label mb-1">Date début</label>
+                <input type="date" name="date_debut" class="form-control form-control-sm" value="{{ filters.date_debut }}">
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-1">Date fin</label>
+                <input type="date" name="date_fin" class="form-control form-control-sm" value="{{ filters.date_fin }}">
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-1">Caserne</label>
+                <select name="caserne" class="form-select form-select-sm">
+                    <option value="">Toutes</option>
+                    {% for c in casernes %}
+                    <option value="{{ c.id }}" {% if filters.caserne == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nom }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-1">Type d'incendie</label>
+                <select name="type_incendie" class="form-select form-select-sm">
+                    <option value="">Tous</option>
+                    {% for value, label in types %}
+                    <option value="{{ value }}" {% if filters.type_incendie == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-1">Gravité</label>
+                <select name="gravite" class="form-select form-select-sm">
+                    <option value="">Toutes</option>
+                    {% for value, label in gravites %}
+                    <option value="{{ value }}" {% if filters.gravite == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-1">Statut</label>
+                <select name="statut" class="form-select form-select-sm">
+                    <option value="">Tous</option>
+                    {% for value, label in statuts %}
+                    <option value="{{ value }}" {% if filters.statut == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-light"><i class="bi bi-funnel"></i> Filtrer</button>
+            </div>
+            <div class="col-auto ms-auto">
+                <a class="btn btn-sm btn-success" href="{% url 'rapports:export_csv' %}?{{ request.GET.urlencode }}"><i class="bi bi-filetype-csv me-1"></i> Export CSV</a>
+                <a class="btn btn-sm btn-danger" href="{% url 'rapports:export_pdf' %}?{{ request.GET.urlencode }}"><i class="bi bi-filetype-pdf me-1"></i> Export PDF</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr><th>ID</th><th>Type</th><th>Gravité</th><th>Adresse</th><th>Date/Heure</th><th>Statut</th><th>Caserne</th><th>Score</th><th>Temps estimé</th></tr>
+            </thead>
+            <tbody>
+                {% for alerte in alertes %}
+                <tr>
+                    <td><a href="{% url 'alertes:detail' alerte.pk %}">#{{ alerte.id }}</a></td>
+                    <td>{{ alerte.get_type_incendie_display }}</td>
+                    <td><span class="badge badge-gravite-{{ alerte.gravite }}">{{ alerte.get_gravite_display }}</span></td>
+                    <td>{{ alerte.adresse }}</td>
+                    <td>{{ alerte.date_heure|date:"d/m/Y H:i" }}</td>
+                    <td><span class="badge badge-statut-{{ alerte.statut }}">{{ alerte.get_statut_display }}</span></td>
+                    <td>{{ alerte.intervention.caserne.nom|default:"-" }}</td>
+                    <td>{{ alerte.intervention.score_decisionnel|default:"-" }}</td>
+                    <td>{{ alerte.intervention.temps_estime_minutes|default:"-" }} min</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9" class="text-center text-muted py-4">Aucune donnée pour ces critères.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

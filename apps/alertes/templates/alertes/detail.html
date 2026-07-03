@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Alerte #{{ alerte.id }} - FireWatch{% endblock %}
+{% block page_title %}Alerte #{{ alerte.id }}{% endblock %}
+
+{% block content %}
+<div class="page-subtitle"><a href="{% url 'alertes:liste' %}" class="text-decoration-none"><i class="bi bi-arrow-left"></i> Retour aux alertes</a></div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-exclamation-triangle-fill me-2"></i>Détails de l'alerte</div>
+            <div class="card-body">
+                <p><strong>Type d'incendie :</strong> {{ alerte.get_type_incendie_display }}</p>
+                <p><strong>Gravité :</strong> <span class="badge badge-gravite-{{ alerte.gravite }}">{{ alerte.get_gravite_display }}</span></p>
+                <p><strong>Adresse :</strong> {{ alerte.adresse }}</p>
+                <p><strong>Coordonnées GPS :</strong> {{ alerte.latitude }}, {{ alerte.longitude }}</p>
+                <p><strong>Date / heure :</strong> {{ alerte.date_heure|date:"d/m/Y H:i" }}</p>
+                <p><strong>Statut :</strong> <span class="badge badge-statut-{{ alerte.statut }}">{{ alerte.get_statut_display }}</span></p>
+                <p><strong>Déclarant :</strong> {{ alerte.declarant_nom|default:"-" }} ({{ alerte.declarant_telephone|default:"-" }})</p>
+                <p class="mb-0"><strong>Description :</strong> {{ alerte.description|default:"-" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-cpu-fill me-2"></i>Décision de coordination</div>
+            <div class="card-body">
+                {% if intervention %}
+                    <p><strong>Caserne sélectionnée :</strong> <a href="{% url 'casernes:detail' intervention.caserne_id %}">{{ intervention.caserne.nom }}</a></p>
+                    <p><strong>Score décisionnel :</strong>
+                        <span class="badge bg-info-soft fs-6">{{ intervention.score_decisionnel }} / 100</span>
+                    </p>
+                    <p><strong>Temps estimé d'intervention :</strong> {{ intervention.temps_estime_minutes }} min</p>
+                    <p><strong>Statut de l'intervention :</strong> <span class="badge badge-statut-{{ intervention.statut }}">{{ intervention.get_statut_display }}</span></p>
+                    <p class="mb-0"><strong>Justification :</strong></p>
+                    <p class="text xl">{{ intervention.justification }}</p>
+                    <a href="{% url 'interventions:detail' intervention.pk %}" class="btn btn-sm btn-outline-light"><i class="bi bi-clipboard2-pulse"></i> Voir l'intervention</a>
+                {% elif classement %}
+                    <p class="text-muted">Aucune intervention créée. Classement des casernes selon le score décisionnel :</p>
+                    <table class="table table-sm table-hover mb-0">
+                        <thead><tr><th>Caserne</th><th>Score</th><th>Distance</th><th>Camions dispo.</th></tr></thead>
+                        <tbody>
+                            {% for r in classement %}
+                            <tr>
+                                <td>{{ r.caserne.nom }}</td>
+                                <td>{{ r.score }}</td>
+                                <td>{{ r.distance_km }} km</td>
+                                <td>{{ r.camions_disponibles }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="text-muted mb-0">Aucune caserne active n'est configurée pour la coordination.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if intervention %}
+<div class="card">
+    <div class="card-header"><i class="bi bi-bell-fill me-2"></i>Notifications déclenchées</div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>Type</th><th>Destinataire</th><th>Message</th><th>Statut</th><th>Date d'envoi</th></tr></thead>
+            <tbody>
+                {% for notif in intervention.notifications.all %}
+                <tr>
+                    <td>{{ notif.get_type_notification_display }}</td>
+                    <td>{{ notif.destinataire|default:"-" }}</td>
+                    <td>{{ notif.message }}</td>
+                    <td><span class="badge badge-statut-{{ notif.statut }}">{{ notif.get_statut_display }}</span></td>
+                    <td>{{ notif.date_envoi|date:"d/m/Y H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-3">Aucune notification.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

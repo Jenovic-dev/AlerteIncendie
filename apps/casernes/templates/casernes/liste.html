@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Casernes - FireWatch{% endblock %}
+{% block page_title %}Casernes{% endblock %}
+
+{% block content %}
+<div class="page-subtitle">Gestion des casernes et de leurs ressources</div>
+
+<div class="card">
+    <div class="card-header"><i class="bi bi-building me-2"></i>Liste des casernes</div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Adresse</th>
+                    <th>Responsable</th>
+                    <th>Téléphone</th>
+                    <th>Camions dispo.</th>
+                    <th>Pompiers dispo.</th>
+                    <th>Statut</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for caserne in casernes %}
+                <tr>
+                    <td><strong>{{ caserne.nom }}</strong></td>
+                    <td>{{ caserne.adresse }}</td>
+                    <td>{{ caserne.responsable }}</td>
+                    <td>{{ caserne.telephone }}</td>
+                    <td>{{ caserne.nombre_camions_disponibles }} / {{ caserne.nombre_camions }}</td>
+                    <td>{{ caserne.nombre_pompiers_disponibles }} / {{ caserne.nombre_pompiers }}</td>
+                    <td>
+                        {% if caserne.statut == 'active' %}
+                        <span class="badge badge-statut-disponible">Active</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td><a href="{% url 'casernes:detail' caserne.pk %}" class="btn btn-sm btn-outline-light"><i class="bi bi-eye"></i> Consulter</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">Aucune caserne configurée. Ajoutez-en via l'<a href="/admin/casernes/caserne/add/">administration</a>.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

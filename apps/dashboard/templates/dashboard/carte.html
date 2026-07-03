@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Carte temps réel - FireWatch{% endblock %}
+{% block page_title %}Carte temps réel{% endblock %}
+
+{% block content %}
+<div class="page-subtitle">Position des casernes, camions, alertes et points d'approvisionnement en eau</div>
+
+<div class="card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-geo-alt-fill me-2"></i>Visualisation géographique</span>
+
+        {# ── Boutons de tracking / autozoom ────────────────────────────────── #}
+        <div class="d-flex flex-wrap gap-2 align-items-center" id="map-tracking-btns">
+            <button id="btn-track-all"       class="btn-map-track active" title="Vue d'ensemble" onclick="trackLayer('all')">
+                <i class="bi bi-fullscreen"></i> Vue d'ensemble
+            </button>
+            <button id="btn-track-casernes"  class="btn-map-track" title="Zoomer sur les casernes"  onclick="trackLayer('casernes')">
+                <span class="dot-track" style="background:#2563EB;"></span> Casernes
+            </button>
+            <button id="btn-track-camions"   class="btn-map-track" title="Zoomer sur les camions disponibles" onclick="trackLayer('camions')">
+                <span class="dot-track" style="background:#22C55E;"></span> Camions
+            </button>
+            <button id="btn-track-alertes"   class="btn-map-track" title="Zoomer sur les alertes actives" onclick="trackLayer('alertes')">
+                <span class="dot-track" style="background:#DC2626;"></span> Alertes
+            </button>
+            <button id="btn-track-eau"       class="btn-map-track" title="Zoomer sur les points d'eau" onclick="trackLayer('eau')">
+                <span class="dot-track" style="background:#0ea5e9;"></span> Points d'eau
+            </button>
+        </div>
+    </div>
+    <div class="card-body p-0 position-relative">
+        <div id="map" style="height: 75vh;"></div>
+        {# Badge compteurs flottants sur la carte #}
+        <div id="map-counters" style="position:absolute;bottom:16px;left:16px;z-index:800;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none;">
+            <span class="map-counter-badge" style="background:#2563EB;" id="cnt-casernes"></span>
+            <span class="map-counter-badge" style="background:#22C55E;" id="cnt-camions"></span>
+            <span class="map-counter-badge" style="background:#DC2626;" id="cnt-alertes"></span>
+            <span class="map-counter-badge" style="background:#0ea5e9;" id="cnt-eau"></span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ── Tracking buttons ─────────────────────────────────────── */
+    .btn-map-track {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 20px;
+        border: 1px solid rgba(255,255,255,0.15);
+        background: rgba(255,255,255,0.05);
+        color: #cbd5e1;
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.12s;
+    }
+    .btn-map-track:hover {
+        background: rgba(255,255,255,0.12);
+        color: #f1f5f9;
+        transform: translateY(-1px);
+    }
+    .btn-map-track.active {
+        background: rgba(255,255,255,0.18);
+        color: #fff;
+        border-color: rgba(255,255,255,0.35);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .dot-track {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+    /* ── Counter badges ───────────────────────────────────────── */
+    .map-counter-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 12px;
+        color: #fff;
+        font-size: 0.75rem;
+        font-weight: 600;
+        opacity: 0.92;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+{{ map_data|json_script:"map-data" }}
+<script>
+const mapData = JSON.parse(document.getElementById('map-data').textContent);
+const map = L.map('map').setView([-4.325, 15.322], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19,
+}).addTo(map);
+
+const gravityColors = {faible: '#22C55E', moyen: '#EAB308', eleve: '#F97316', critique: '#DC2626'};
+
+// ── Groupes de layers par catégorie ─────────────────────────────────────────
+const layers = {
+    casernes: [],
+    camions:  [],
+    alertes:  [],
+    eau:      [],
+};
+
+mapData.casernes.forEach(c => {
+    const m = L.marker([c.lat, c.lng], {
+        icon: L.divIcon({className: '', html: '<div style="background:#2563EB;color:#fff;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(37,99,235,0.5);"><i class="bi bi-building"></i></div>'})
+    }).addTo(map).bindPopup(`<strong>${c.nom}</strong><br>${c.adresse}<br>Camions dispo: ${c.camions} | Pompiers dispo: ${c.pompiers}`);
+    layers.casernes.push(m);
+});
+
+mapData.camions.forEach(c => {
+    const color = c.etat === 'disponible' ? '#22C55E' : (c.etat === 'en_mission' ? '#2563EB' : '#94a3b8');
+    const m = L.circleMarker([c.lat, c.lng], {radius: 7, color: color, fillColor: color, fillOpacity: 0.9})
+        .addTo(map).bindPopup(`<strong>Camion ${c.numero}</strong><br>${c.caserne}<br>État: ${c.etat}`);
+    layers.camions.push(m);
+});
+
+mapData.alertes.forEach(a => {
+    const m = L.marker([a.lat, a.lng], {
+        icon: L.divIcon({className: '', html: `<div style="background:${gravityColors[a.gravite]};color:#fff;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px rgba(220,38,38,0.25);"><i class="bi bi-fire"></i></div>`})
+    }).addTo(map).bindPopup(`<strong>Alerte #${a.id} - ${a.type}</strong><br>${a.adresse}<br>Gravité: ${a.gravite}`);
+    layers.alertes.push(m);
+});
+
+mapData.points_eau.forEach(p => {
+    const m = L.circleMarker([p.lat, p.lng], {radius: 6, color: '#0ea5e9', fillColor: '#0ea5e9', fillOpacity: 0.8})
+        .addTo(map).bindPopup(`<strong>${p.nom}</strong><br>${p.type}<br>Disponible: ${p.disponible ? 'Oui' : 'Non'}`);
+    layers.eau.push(m);
+});
+
+// ── Compteurs flottants ──────────────────────────────────────────────────────
+document.getElementById('cnt-casernes').textContent = `🏛 ${layers.casernes.length} caserne${layers.casernes.length > 1 ? 's' : ''}`;
+document.getElementById('cnt-camions').textContent  = `🚒 ${layers.camions.length} camion${layers.camions.length > 1 ? 's' : ''}`;
+document.getElementById('cnt-alertes').textContent  = `🔥 ${layers.alertes.length} alerte${layers.alertes.length > 1 ? 's' : ''}`;
+document.getElementById('cnt-eau').textContent      = `💧 ${layers.eau.length} point${layers.eau.length > 1 ? 's' : ''} d'eau`;
+
+// ── Fonction de tracking / autozoom ─────────────────────────────────────────
+function trackLayer(key) {
+    // Mise à jour du bouton actif
+    document.querySelectorAll('.btn-map-track').forEach(b => b.classList.remove('active'));
+    document.getElementById('btn-track-' + (key === 'all' ? 'all' : key)).classList.add('active');
+
+    let targets = [];
+    if (key === 'all') {
+        targets = [...layers.casernes, ...layers.camions, ...layers.alertes, ...layers.eau];
+    } else {
+        targets = layers[key];
+    }
+
+    if (targets.length === 0) {
+        // Pas d'élément dans cette catégorie : afficher une notification discrète
+        const lbl = {casernes:'casernes', camions:'camions', alertes:'alertes', eau:"points d'eau"}[key] || '';
+        showMapToast(`Aucun(e) ${lbl} à afficher.`);
+        return;
+    }
+
+    if (targets.length === 1) {
+        // Un seul élément : centrer et zoomer directement
+        const latlng = targets[0].getLatLng ? targets[0].getLatLng() : targets[0].getBounds().getCenter();
+        map.setView(latlng, 15, {animate: true, duration: 0.6});
+    } else {
+        // Plusieurs éléments : ajuster les bounds pour tout voir
+        const group = L.featureGroup(targets);
+        map.fitBounds(group.getBounds().pad(0.15), {animate: true, duration: 0.6});
+    }
+}
+
+// ── Toast discret pour catégorie vide ───────────────────────────────────────
+function showMapToast(msg) {
+    let toast = document.getElementById('map-toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'map-toast';
+        toast.style.cssText = 'position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:900;background:rgba(30,41,59,0.92);color:#cbd5e1;padding:8px 18px;border-radius:20px;font-size:0.8rem;backdrop-filter:blur(6px);transition:opacity 0.4s;pointer-events:none;';
+        document.getElementById('map').appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.style.opacity = '1';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 2500);
+}
+</script>
+{% endblock %}

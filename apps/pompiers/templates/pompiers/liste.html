@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Pompiers - FireWatch{% endblock %}
+{% block page_title %}Pompiers{% endblock %}
+
+{% block content %}
+<div class="page-subtitle">Suivi du personnel par caserne</div>
+
+<div class="card">
+    <div class="card-header"><i class="bi bi-people-fill me-2"></i>Liste des pompiers</div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr><th>Nom</th><th>Grade</th><th>Caserne</th><th>Téléphone</th><th>Disponibilité</th></tr>
+            </thead>
+            <tbody>
+                {% for pompier in pompiers %}
+                <tr>
+                    <td>{{ pompier.nom_complet }}</td>
+                    <td>{{ pompier.get_grade_display }}</td>
+                    <td><a href="{% url 'casernes:detail' pompier.caserne_id %}">{{ pompier.caserne.nom }}</a></td>
+                    <td>{{ pompier.telephone|default:"-" }}</td>
+                    <td>
+                        {% if pompier.disponible %}<span class="badge badge-statut-disponible">Disponible</span>
+                        {% else %}<span class="badge badge-statut-en_mission">Indisponible</span>{% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Aucun pompier configuré.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

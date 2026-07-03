@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Ressources - FireWatch{% endblock %}
+{% block page_title %}Ressources{% endblock %}
+
+{% block content %}
+<div class="page-subtitle">Suivi en temps réel des ressources hydrauliques et matérielles</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item">
+        <button class="nav-link active text-light" data-bs-toggle="tab" data-bs-target="#hydrauliques" type="button">
+            <i class="bi bi-droplet-fill me-1"></i> Ressources hydrauliques
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link text-light" data-bs-toggle="tab" data-bs-target="#materielles" type="button">
+            <i class="bi bi-tools me-1"></i> Ressources matérielles
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="hydrauliques">
+        <div class="card">
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr><th>Nom</th><th>Type</th><th>Caserne</th><th>Capacité (L)</th><th>Position GPS</th><th>Disponibilité</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in ressources_hydrauliques %}
+                        <tr>
+                            <td><strong>{{ r.nom }}</strong></td>
+                            <td>{{ r.get_type_ressource_display }}</td>
+                            <td>{{ r.caserne.nom|default:"-" }}</td>
+                            <td>{{ r.capacite_litres|default:"-" }}</td>
+                            <td>{{ r.latitude }}, {{ r.longitude }}</td>
+                            <td>
+                                {% if r.disponible %}<span class="badge badge-statut-disponible">Disponible</span>
+                                {% else %}<span class="badge badge-statut-en_mission">Indisponible</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">Aucune ressource hydraulique configurée.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="materielles">
+        <div class="card">
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr><th>Nom</th><th>Type</th><th>Caserne</th><th>Disponible / Total</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in ressources_materielles %}
+                        <tr>
+                            <td><strong>{{ r.nom }}</strong></td>
+                            <td>{{ r.get_type_ressource_display }}</td>
+                            <td>{{ r.caserne.nom }}</td>
+                            <td>{{ r.quantite_disponible }} / {{ r.quantite_totale }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">Aucune ressource matérielle configurée.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

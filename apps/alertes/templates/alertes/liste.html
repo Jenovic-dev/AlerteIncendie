@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Alertes incendies - FireWatch{% endblock %}
+{% block page_title %}Alertes incendies{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-2">
+    <div class="page-subtitle mb-0">Liste complète des alertes reçues</div>
+    <a href="{% url 'alertes:creer' %}" class="btn btn-danger btn-sm"><i class="bi bi-plus-circle me-1"></i> Nouvelle alerte</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label mb-1">Gravité</label>
+                <select name="gravite" class="form-select form-select-sm">
+                    <option value="">Toutes</option>
+                    {% for value, label in gravites %}
+                    <option value="{{ value }}" {% if gravite_selectionnee == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-1">Statut</label>
+                <select name="statut" class="form-select form-select-sm">
+                    <option value="">Tous</option>
+                    {% for value, label in statuts %}
+                    <option value="{{ value }}" {% if statut_selectionne == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-light"><i class="bi bi-funnel"></i> Filtrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th><th>Type</th><th>Gravité</th><th>Adresse</th><th>Coordonnées GPS</th><th>Date / Heure</th><th>Statut</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for alerte in alertes %}
+                <tr>
+                    <td>#{{ alerte.id }}</td>
+                    <td>{{ alerte.get_type_incendie_display }}</td>
+                    <td><span class="badge badge-gravite-{{ alerte.gravite }}">{{ alerte.get_gravite_display }}</span></td>
+                    <td>{{ alerte.adresse }}</td>
+                    <td>{{ alerte.latitude }}, {{ alerte.longitude }}</td>
+                    <td>{{ alerte.date_heure|date:"d/m/Y H:i" }}</td>
+                    <td><span class="badge badge-statut-{{ alerte.statut }}">{{ alerte.get_statut_display }}</span></td>
+                    <td><a href="{% url 'alertes:detail' alerte.pk %}" class="btn btn-sm btn-outline-light"><i class="bi bi-eye"></i></a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">Aucune alerte enregistrée.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

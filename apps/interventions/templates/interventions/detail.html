@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Intervention #{{ intervention.id }} - FireWatch{% endblock %}
+{% block page_title %}Intervention #{{ intervention.id }}{% endblock %}
+
+{% block content %}
+<div class="page-subtitle"><a href="{% url 'interventions:liste' %}" class="text-decoration-none"><i class="bi bi-arrow-left"></i> Retour aux interventions</a></div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-clipboard2-pulse-fill me-2"></i>Détails de l'intervention</div>
+            <div class="card-body">
+                <p><strong>Alerte :</strong> <a href="{% url 'alertes:detail' intervention.alerte_id %}">#{{ intervention.alerte_id }} - {{ intervention.alerte.get_type_incendie_display }}</a></p>
+                <p><strong>Adresse :</strong> {{ intervention.alerte.adresse }}</p>
+                <p><strong>Caserne affectée :</strong> <a href="{% url 'casernes:detail' intervention.caserne_id %}">{{ intervention.caserne.nom }}</a></p>
+                <p><strong>Score décisionnel :</strong> {{ intervention.score_decisionnel|default:"-" }} / 100</p>
+                <p><strong>Temps estimé :</strong> {{ intervention.temps_estime_minutes|default:"-" }} min</p>
+                <p><strong>Heure de départ :</strong> {{ intervention.heure_depart|date:"d/m/Y H:i"|default:"-" }}</p>
+                <p><strong>Heure d'arrivée :</strong> {{ intervention.heure_arrivee|date:"d/m/Y H:i"|default:"-" }}</p>
+                <p class="mb-0"><strong>Heure de fin :</strong> {{ intervention.heure_fin|date:"d/m/Y H:i"|default:"-" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-arrow-repeat me-2"></i>Mise à jour du statut</div>
+            <div class="card-body">
+                <p><strong>Statut actuel :</strong> <span class="badge badge-statut-{{ intervention.statut }}">{{ intervention.get_statut_display }}</span></p>
+                <form method="post" class="d-flex gap-2 mt-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="statut">
+                    <select name="statut" class="form-select form-select-sm" style="max-width: 240px;">
+                        {% for value, label in statuts %}
+                        <option value="{{ value }}" {% if intervention.statut == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-danger">Mettre à jour</button>
+                </form>
+                <hr class="border-secondary-subtle">
+                <p class="mb-0 xl">{{ intervention.justification }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ── Panneau : Alerter des casernes en support ──────────────────────────── #}
+{% if autres_casernes %}
+<div class="card mt-3">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-send-fill me-2 text-warning"></i>Alerter des casernes en support (SMS via passerelle)</span>
+        <small class="text-muted">Sélectionner les casernes à notifier</small>
+    </div>
+    <div class="card-body">
+        <form method="post" id="form-support">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="alerter_support">
+            <div class="row g-2 mb-3">
+                {% for caserne in autres_casernes %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="form-check p-0">
+                        <label class="d-flex align-items-start gap-2 p-2 rounded border border-secondary-subtle cursor-pointer" style="cursor:pointer;">
+                            <input class="form-check-input mt-1 flex-shrink-0"
+                                   type="checkbox"
+                                   name="caserne_ids"
+                                   value="{{ caserne.pk }}"
+                                   id="caserne-{{ caserne.pk }}">
+                            <span>
+                                <strong class="d-block">{{ caserne.nom }}</strong>
+                                <small class="text">{{ caserne.responsable }}</small><br>
+                                <small class="text"><i class="bi bi-telephone-fill me-1"></i>{{ caserne.telephone }}</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="d-flex gap-2 align-items-center">
+                <button type="submit" class="btn btn-warning btn-sm" id="btn-envoyer-support">
+                    <i class="bi bi-send me-1"></i>Envoyer les SMS d'alerte support
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.querySelectorAll('#form-support input[type=checkbox]').forEach(cb => cb.checked = !cb.checked)">
+                    Inverser la sélection
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{# ── Historique des notifications ───────────────────────────────────────── #}
+<div class="card mt-3">
+    <div class="card-header"><i class="bi bi-bell-fill me-2"></i>Notifications déclenchées</div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>Type</th><th>Destinataire</th><th>Message</th><th>Statut</th><th>Date d'envoi</th></tr></thead>
+            <tbody>
+                {% for notif in intervention.notifications.all %}
+                <tr>
+                    <td>{{ notif.get_type_notification_display }}</td>
+                    <td>{{ notif.destinataire|default:"-" }}</td>
+                    <td class="text-truncate" style="max-width:260px;" title="{{ notif.message }}">{{ notif.message }}</td>
+                    <td>
+                        <span class="badge badge-statut-{{ notif.statut }}">{{ notif.get_statut_display }}</span>
+                    </td>
+                    <td>{{ notif.date_envoi|date:"d/m/Y H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-3">Aucune notification.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

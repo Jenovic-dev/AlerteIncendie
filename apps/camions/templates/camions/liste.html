@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Camions - FireWatch{% endblock %}
+{% block page_title %}Camions{% endblock %}
+
+{% block content %}
+<div class="page-subtitle">Suivi des véhicules et de leur disponibilité</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label mb-1">État</label>
+                <select name="etat" class="form-select form-select-sm">
+                    <option value="">Tous</option>
+                    {% for value, label in etats %}
+                    <option value="{{ value }}" {% if etat_selectionne == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-light"><i class="bi bi-funnel"></i> Filtrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><i class="bi bi-truck me-2"></i>Liste des camions</div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Numéro</th>
+                    <th>Caserne</th>
+                    <th>Type</th>
+                    <th>Conducteur</th>
+                    <th>État</th>
+                    <th>Position GPS</th>
+                    <th>MQTT</th>
+                    <th>Capacité eau</th>
+                    <th>Carburant</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for camion in camions %}
+                <tr>
+                    <td><strong>{{ camion.numero }}</strong></td>
+                    <td><a href="{% url 'casernes:detail' camion.caserne_id %}">{{ camion.caserne.nom }}</a></td>
+                    <td>{{ camion.get_type_camion_display }}</td>
+                    <td>{{ camion.conducteur.nom_complet|default:"-" }}</td>
+                    <td><span class="badge badge-statut-{{ camion.etat }}">{{ camion.get_etat_display }}</span></td>
+                    <td>
+                        {% if camion.latitude %}{{ camion.latitude }}, {{ camion.longitude }}{% else %}-{% endif %}
+                    </td>
+                    <td>
+                        {% if camion.mqtt_active %}
+                            <span class="badge bg-success">Actif</span><br>
+                            <small class="text-muted">{{ camion.mqtt_topic_effectif }}</small>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactif</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ camion.capacite_eau_litres|default:"-" }}</td>
+                    <td>
+                        <div class="progress" style="height: 6px; width: 80px;">
+                            <div class="progress-bar bg-{% if camion.niveau_carburant < 30 %}danger{% elif camion.niveau_carburant < 60 %}warning{% else %}success{% endif %}" style="width: {{ camion.niveau_carburant }}%;"></div>
+                        </div>
+                        <small>{{ camion.niveau_carburant }}%</small>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9" class="text-center text-muted py-4">Aucun camion configuré.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Tableau de bord - FireWatch{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block content %}
+<div class="page-subtitle">Vue générale du système de supervision incendie</div>
+
+<!-- Cartes statistiques -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="card stat-card h-100">
+            <div class="stat-icon icon-danger"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div>
+                <div class="stat-value">{{ stats.alertes_aujourdhui }}</div>
+                <div class="stat-label">Alertes aujourd'hui</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card stat-card h-100">
+            <div class="stat-icon icon-warning"><i class="bi bi-fire"></i></div>
+            <div>
+                <div class="stat-value">{{ stats.alertes_en_cours }}</div>
+                <div class="stat-label">Alertes en cours</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card stat-card h-100">
+            <div class="stat-icon icon-success"><i class="bi bi-check-circle-fill"></i></div>
+            <div>
+                <div class="stat-value">{{ stats.alertes_resolues }}</div>
+                <div class="stat-label">Alertes résolues</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card stat-card h-100">
+            <div class="stat-icon icon-info"><i class="bi bi-building"></i></div>
+            <div>
+                <div class="stat-value">{{ stats.casernes_disponibles }}</div>
+                <div class="stat-label">Casernes disponibles</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card stat-card h-100">
+            <div class="stat-icon icon-info"><i class="bi bi-truck"></i></div>
+            <div>
+                <div class="stat-value">{{ stats.camions_disponibles }}</div>
+                <div class="stat-label">Camions disponibles</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card stat-card h-100">
+            <div class="stat-icon icon-success"><i class="bi bi-people-fill"></i></div>
+            <div>
+                <div class="stat-value">{{ stats.pompiers_disponibles }}</div>
+                <div class="stat-label">Pompiers disponibles</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card stat-card h-100">
+            <div class="stat-icon icon-info"><i class="bi bi-droplet-fill"></i></div>
+            <div>
+                <div class="stat-value">{{ stats.ressources_hydrauliques_disponibles }}</div>
+                <div class="stat-label">Ressources hydrauliques</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Carte temps réel -->
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-geo-alt-fill me-2"></i>Carte temps réel <span class="badge bg-danger-soft ms-1"><span class="pulse-dot me-1"></span>Live</span></span>
+                <div class="d-flex flex-wrap gap-1" id="dash-tracking-btns">
+                    <button id="db-track-all"     class="btn-map-track active" onclick="dashTrack('all')"     title="Vue d'ensemble"><i class="bi bi-fullscreen"></i></button>
+                    <button id="db-track-casernes" class="btn-map-track" onclick="dashTrack('casernes')" title="Casernes"><span class="dot-track" style="background:#2563EB;"></span></button>
+                    <button id="db-track-camions"  class="btn-map-track" onclick="dashTrack('camions')"  title="Camions dispo"><span class="dot-track" style="background:#22C55E;"></span></button>
+                    <button id="db-track-alertes"  class="btn-map-track" onclick="dashTrack('alertes')"  title="Alertes"><span class="dot-track" style="background:#DC2626;"></span></button>
+                    <button id="db-track-eau"      class="btn-map-track" onclick="dashTrack('eau')"      title="Points d'eau"><span class="dot-track" style="background:#0ea5e9;"></span></button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div id="map"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Centre de supervision -->
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-broadcast me-2"></i>Centre de supervision</div>
+            <div class="card-body p-0" style="max-height: 480px; overflow-y: auto;">
+                <table class="table table-hover mb-0">
+                    <tbody>
+                        {% for alerte in alertes_recentes %}
+                        <tr>
+                            <td>
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <strong>#{{ alerte.id }} - {{ alerte.get_type_incendie_display }}</strong>
+                                        <div class="small text-muted">{{ alerte.adresse }}</div>
+                                        <div class="small text-muted">{{ alerte.date_heure|date:"d/m/Y H:i" }}</div>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="badge badge-gravite-{{ alerte.gravite }} mb-1">{{ alerte.get_gravite_display }}</span>
+                                        <div class="small badge badge-statut-{{ alerte.statut }}">{{ alerte.get_statut_display }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td class="text-center text-muted py-4">Aucune alerte pour le moment.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Graphique -->
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-graph-up me-2"></i>Alertes - 7 derniers jours</div>
+            <div class="card-body">
+                <canvas id="chartAlertes" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dernières interventions / décisions -->
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-cpu-fill me-2"></i>Dernières décisions</div>
+            <div class="card-body" style="max-height: 320px; overflow-y: auto;">
+                {% for intervention in interventions_recentes %}
+                <div class="mb-3 pb-3 border-bottom border-secondary-subtle">
+                    <div class="d-flex justify-content-between">
+                        <strong>Alerte #{{ intervention.alerte_id }} → {{ intervention.caserne.nom }}</strong>
+                        <span class="badge bg-info-soft">Score {{ intervention.score_decisionnel|default:"-" }}/100</span>
+                    </div>
+                    <div class="small text-muted mt-1">{{ intervention.justification|truncatewords:25|default:"En attente d'analyse." }}</div>
+                    <span class="badge badge-statut-{{ intervention.statut }} mt-1">{{ intervention.get_statut_display }}</span>
+                </div>
+                {% empty %}
+                <p class="text-muted text-center py-4">Aucune intervention pour le moment.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ map_data|json_script:"map-data" }}
+<script>
+    const mapData = JSON.parse(document.getElementById('map-data').textContent);
+
+    const map = L.map('map').setView([-4.325, 15.322], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(map);
+
+    const gravityColors = {faible: '#22C55E', moyen: '#EAB308', eleve: '#F97316', critique: '#DC2626'};
+    const truckMarkers = new Map();
+
+    // ── Groupes de layers ─────────────────────────────────────────────────────
+    const dbLayers = { casernes: [], camions: [], alertes: [], eau: [] };
+
+    mapData.casernes.forEach(c => {
+        const m = L.marker([c.lat, c.lng], {
+            icon: L.divIcon({className: '', html: '<div style="background:#2563EB;color:#fff;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;"><i class="bi bi-building"></i></div>'})
+        }).addTo(map).bindPopup(`<strong>${c.nom}</strong><br>${c.adresse}<br>Camions dispo: ${c.camions} | Pompiers dispo: ${c.pompiers}`);
+        dbLayers.casernes.push(m);
+    });
+
+    mapData.camions.forEach(c => {
+        const color = c.etat === 'disponible' ? '#22C55E' : (c.etat === 'en_mission' ? '#2563EB' : '#94a3b8');
+        const m = L.circleMarker([c.lat, c.lng], {radius: 7, color: color, fillColor: color, fillOpacity: 0.9})
+            .addTo(map).bindPopup(`<strong>Camion ${c.numero}</strong><br>${c.caserne}<br>État: ${c.etat}`);
+        dbLayers.camions.push(m);
+    });
+    mapData.camions.forEach((c, index) => {
+        truckMarkers.set(c.numero, dbLayers.camions[index]);
+    });
+
+    mapData.alertes.forEach(a => {
+        const m = L.marker([a.lat, a.lng], {
+            icon: L.divIcon({className: '', html: `<div style="background:${gravityColors[a.gravite]};color:#fff;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px rgba(220,38,38,0.25);"><i class="bi bi-fire"></i></div>`})
+        }).addTo(map).bindPopup(`<strong>Alerte #${a.id} - ${a.type}</strong><br>${a.adresse}<br>Gravité: ${a.gravite}`);
+        dbLayers.alertes.push(m);
+    });
+
+    mapData.points_eau.forEach(p => {
+        const m = L.circleMarker([p.lat, p.lng], {radius: 6, color: '#0ea5e9', fillColor: '#0ea5e9', fillOpacity: 0.8})
+            .addTo(map).bindPopup(`<strong>${p.nom}</strong><br>${p.type}<br>Disponible: ${p.disponible ? 'Oui' : 'Non'}`);
+        dbLayers.eau.push(m);
+    });
+
+    // ── Fonction tracking dashboard ───────────────────────────────────────────
+    function dashTrack(key) {
+        document.querySelectorAll('#dash-tracking-btns .btn-map-track').forEach(b => b.classList.remove('active'));
+        document.getElementById('db-track-' + (key === 'all' ? 'all' : key)).classList.add('active');
+        const targets = key === 'all'
+            ? [...dbLayers.casernes, ...dbLayers.camions, ...dbLayers.alertes, ...dbLayers.eau]
+            : dbLayers[key];
+        if (targets.length === 0) return;
+        if (targets.length === 1) {
+            const ll = targets[0].getLatLng ? targets[0].getLatLng() : targets[0].getBounds().getCenter();
+            map.setView(ll, 15, {animate: true, duration: 0.5});
+        } else {
+            map.fitBounds(L.featureGroup(targets).getBounds().pad(0.15), {animate: true, duration: 0.5});
+        }
+    }
+
+    // Graphique des alertes
+    const ctx = document.getElementById('chartAlertes');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [{% for j in alertes_par_jour %}"{{ j.jour }}",{% endfor %}],
+            datasets: [{
+                label: "Alertes",
+                data: [{% for j in alertes_par_jour %}{{ j.total }},{% endfor %}],
+                borderColor: '#DC2626',
+                backgroundColor: 'rgba(220,38,38,0.15)',
+                fill: true,
+                tension: 0.35,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: '#e2e8f0' } } },
+            scales: {
+                x: { ticks: { color: '#94a3b8' }, grid: { color: '#2a3a52' } },
+                y: { ticks: { color: '#94a3b8' }, grid: { color: '#2a3a52' }, beginAtZero: true, precision: 0 }
+            }
+        }
+    });
+
+    // Connexion temps réel
+    connectDashboardSocket(function (data) {
+        if (data.event === 'alarme_locale') {
+            location.reload();
+        }
+        if (data.event === 'truck_updated' && data.truck) {
+            const color = data.truck.etat === 'disponible' ? '#22C55E' : (data.truck.etat === 'en_mission' ? '#2563EB' : '#94a3b8');
+            const marker = truckMarkers.get(data.truck.numero);
+            if (marker) {
+                marker.setLatLng([data.truck.latitude, data.truck.longitude]);
+                marker.setStyle({color: color, fillColor: color});
+                marker.setPopupContent(
+                    `<strong>Camion ${data.truck.numero}</strong><br>${data.truck.caserne}<br>` +
+                    `État: ${data.truck.etat}<br>` +
+                    `Position: ${data.truck.latitude}, ${data.truck.longitude}<br>` +
+                    `Capacité eau: ${data.truck.capacite_eau_litres}`
+                );
+            }
+        }
+    });
+</script>
+{% endblock %}

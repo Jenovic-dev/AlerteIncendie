@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Nouvelle alerte - FireWatch{% endblock %}
+{% block page_title %}Nouvelle alerte incendie{% endblock %}
+
+{% block content %}
+<div class="page-subtitle">Saisie d'une alerte incendie - validation et coordination automatiques</div>
+
+<div class="card" style="max-width: 720px;">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Type d'incendie</label>
+                    {{ form.type_incendie }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Niveau de gravité</label>
+                    {{ form.gravite }}
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Adresse</label>
+                    {{ form.adresse }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Latitude</label>
+                    {{ form.latitude }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Longitude</label>
+                    {{ form.longitude }}
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Description</label>
+                    {{ form.description }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Nom du déclarant</label>
+                    {{ form.declarant_nom }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Téléphone du déclarant</label>
+                    {{ form.declarant_telephone }}
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-danger"><i class="bi bi-broadcast me-1"></i> Déclencher l'alerte</button>
+                <a href="{% url 'alertes:liste' %}" class="btn btn-outline-light">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

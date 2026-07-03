@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}{{ caserne.nom }} - FireWatch{% endblock %}
+{% block page_title %}Caserne : {{ caserne.nom }}{% endblock %}
+
+{% block content %}
+<div class="page-subtitle"><a href="{% url 'casernes:liste' %}" class="text-decoration-none"><i class="bi bi-arrow-left"></i> Retour aux casernes</a></div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-info-circle me-2"></i>Informations générales</div>
+            <div class="card-body">
+                <p><strong>Adresse :</strong> {{ caserne.adresse }}</p>
+                <p><strong>Responsable :</strong> {{ caserne.responsable }}</p>
+                <p><strong>Téléphone :</strong> {{ caserne.telephone }}</p>
+                <p><strong>Email :</strong> {{ caserne.email|default:"-" }}</p>
+                <p><strong>Statut :</strong>
+                    {% if caserne.statut == 'active' %}<span class="badge badge-statut-disponible">Active</span>
+                    {% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+                </p>
+                <p class="mb-0"><strong>Coordonnées GPS :</strong> {{ caserne.latitude }}, {{ caserne.longitude }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-bar-chart-fill me-2"></i>Ressources disponibles</div>
+            <div class="card-body">
+                <div class="row g-3 text-center">
+                    <div class="col-6">
+                        <div class="stat-value">{{ caserne.nombre_camions_disponibles }} / {{ caserne.nombre_camions }}</div>
+                        <div class="stat-label">Camions disponibles</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-value">{{ caserne.nombre_pompiers_disponibles }} / {{ caserne.nombre_pompiers }}</div>
+                        <div class="stat-label">Pompiers disponibles</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-value">{{ ressources_hydrauliques.count }}</div>
+                        <div class="stat-label">Ressources hydrauliques</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-value">{{ ressources_materielles.count }}</div>
+                        <div class="stat-label">Ressources matérielles</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-truck me-2"></i>Camions</div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Numéro</th><th>Type</th><th>Conducteur</th><th>État</th><th>Carburant</th></tr></thead>
+                    <tbody>
+                        {% for camion in camions %}
+                        <tr>
+                            <td>{{ camion.numero }}</td>
+                            <td>{{ camion.get_type_camion_display }}</td>
+                            <td>{{ camion.conducteur.nom_complet|default:"-" }}</td>
+                            <td><span class="badge badge-statut-{{ camion.etat }}">{{ camion.get_etat_display }}</span></td>
+                            <td>{{ camion.niveau_carburant }}%</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">Aucun camion.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-people-fill me-2"></i>Pompiers</div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Nom</th><th>Grade</th><th>Téléphone</th><th>Disponibilité</th></tr></thead>
+                    <tbody>
+                        {% for pompier in pompiers %}
+                        <tr>
+                            <td>{{ pompier.nom_complet }}</td>
+                            <td>{{ pompier.get_grade_display }}</td>
+                            <td>{{ pompier.telephone|default:"-" }}</td>
+                            <td>
+                                {% if pompier.disponible %}<span class="badge badge-statut-disponible">Disponible</span>
+                                {% else %}<span class="badge badge-statut-en_mission">Indisponible</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">Aucun pompier.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-droplet-fill me-2"></i>Ressources hydrauliques</div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Nom</th><th>Type</th><th>Capacité (L)</th><th>Disponibilité</th></tr></thead>
+                    <tbody>
+                        {% for r in ressources_hydrauliques %}
+                        <tr>
+                            <td>{{ r.nom }}</td>
+                            <td>{{ r.get_type_ressource_display }}</td>
+                            <td>{{ r.capacite_litres|default:"-" }}</td>
+                            <td>
+                                {% if r.disponible %}<span class="badge badge-statut-disponible">Disponible</span>
+                                {% else %}<span class="badge badge-statut-en_mission">Indisponible</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">Aucune ressource.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-tools me-2"></i>Ressources matérielles</div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Nom</th><th>Type</th><th>Disponible / Total</th></tr></thead>
+                    <tbody>
+                        {% for r in ressources_materielles %}
+                        <tr>
+                            <td>{{ r.nom }}</td>
+                            <td>{{ r.get_type_ressource_display }}</td>
+                            <td>{{ r.quantite_disponible }} / {{ r.quantite_totale }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="text-center text-muted py-3">Aucune ressource.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

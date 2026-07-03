@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Paramètres - FireWatch{% endblock %}
+{% block page_title %}Paramètres{% endblock %}
+
+{% block content %}
+<div class="page-subtitle">Configuration du système</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-person-circle me-2"></i>Profil utilisateur</div>
+            <div class="card-body">
+                <p><strong>Utilisateur :</strong> {{ request.user.get_username }}</p>
+                <p><strong>Rôle :</strong> {{ request.user.profile.get_role_display|default:"Non défini" }}</p>
+                <p class="mb-0"><strong>Caserne :</strong> {{ request.user.profile.caserne|default:"-" }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-sliders me-2"></i>Configuration du moteur décisionnel</div>
+            <div class="card-body">
+                <p class="text-muted">Les pondérations du score décisionnel (distance, camions disponibles, pompiers disponibles, ressources hydrauliques) sont configurées dans <code>apps/interventions/services.py</code>.</p>
+                <p class="text-muted mb-0">Les ressources statiques (camions, pompiers, matériels) sont configurées via l'interface d'administration Django (<a href="/admin/">/admin/</a>).</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
